@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -182,12 +183,12 @@ fun RemoteApp(remote: Remote, onMakeDiscoverable: () -> Unit, onRetry: () -> Uni
 
             // Back + Laser
             Row(Modifier.fillMaxWidth().height(132.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Pad(Modifier.weight(1f), onTap = remote::back) {
+                Pad(Modifier.weight(1f).fillMaxHeight(), onTap = remote::back) {
                     Chevron(left = true, color = P.fg, size = 34.dp, stroke = 4.dp)
                     Label("BACK", P.dim, Modifier.align(Alignment.BottomCenter).padding(14.dp))
                 }
                 Pad(
-                    Modifier.weight(1f),
+                    Modifier.weight(1f).fillMaxHeight(),
                     active = remote.laserOn,
                     onHold = if (remote.laserAvailable) remote::laser else null,
                 ) {
