@@ -6,7 +6,9 @@ Android 9+), so the laptop needs no software: pair once, works with
 PowerPoint, Canva, LibreOffice, PDFs, any OS, over HDMI/projector.
 
 ## Status
-BUILT 2026-12-07: app-debug.apk compiles. Not yet tested on a phone.
+WORKING 2026-12-07 on Redmi Note 9 Pro Max (Android 12) + Arch/Hyprland laptop.
+Laser = independent red-dot overlay on the laptop (laptop/pocket-laser.py, needs
+laptop/70-pocket-presenter.rules + Scroll Lock binds); elsewhere it moves the mouse.
 
 ## Stack
 - Kotlin, single-activity app, Jetpack Compose UI
@@ -18,8 +20,8 @@ BUILT 2026-12-07: app-debug.apk compiles. Not yet tested on a phone.
 - Connect: register HID device (keyboard + mouse descriptor), discoverable
   as "Presenter Remote"; auto-reconnect to last host
 - NEXT = Right arrow, BACK = Left arrow
-- LASER (hold) = gyroscope tilt -> relative mouse movement; double-tap recentres
-  - option: send Ctrl+L on press (PowerPoint laser dot)
+- LASER (hold) = gyroscope -> relative mouse movement + Scroll Lock held;
+  on the Hyprland laptop the overlay grabs that movement and draws a red dot
 - F5 = start slideshow, Black = B key (PowerPoint/LibreOffice only; Canva ignores)
 - Volume Down = next, Volume Up = back (swappable)
 - Haptic tick on each action, keep screen on, talk timer with vibration alert,
