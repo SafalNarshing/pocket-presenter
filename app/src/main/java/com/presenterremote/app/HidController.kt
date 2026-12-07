@@ -183,7 +183,7 @@ class HidController(private val ctx: Context) {
         ).map { it.toByte() }.toByteArray()
 
         private val SDP = BluetoothHidDeviceAppSdpSettings(
-            "Presenter Remote", "Slide remote and pointer", "Presenter Remote",
+            "Pocket Presenter", "Slide remote and pointer", "Pocket Presenter",
             BluetoothHidDevice.SUBCLASS1_COMBO, DESCRIPTOR,
         )
     }

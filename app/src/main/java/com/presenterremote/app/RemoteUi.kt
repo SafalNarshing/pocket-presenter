@@ -282,7 +282,7 @@ private fun SmallLabel(text: String) =
 @Composable
 private fun StatusPill(hid: HidController, onClick: () -> Unit) {
     val (dot, text) = when (hid.state) {
-        HidController.State.OFF -> P.dim to "Bluetooth off · tap to retry"
+        HidController.State.OFF -> P.dim to "Not ready · tap to set up"
         HidController.State.STARTING -> P.dim to "Starting…"
         HidController.State.READY -> P.warn to "Not connected · tap"
         HidController.State.CONNECTING -> P.warn to "Connecting…"
