@@ -445,7 +445,6 @@ private fun SettingsSheet(s: Settings, onDismiss: () -> Unit) {
             colors = SliderDefaults.colors(thumbColor = P.fg, activeTrackColor = P.fg, inactiveTrackColor = P.outline),
         )
 
-        ToggleRow("PowerPoint red laser", "Sends Ctrl+L while you hold Laser", s.pptLaser, s::updatePptLaser)
         ToggleRow("Swap volume buttons", "Default: Volume down = next", s.swapVolume, s::updateSwapVolume)
 
         Row(verticalAlignment = Alignment.CenterVertically) {

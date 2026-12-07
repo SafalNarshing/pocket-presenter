@@ -16,14 +16,12 @@ class Settings(ctx: Context) {
     /** 0 = follow system, 1 = dark, 2 = light */
     var theme by mutableIntStateOf(p.getInt("theme", 0)); private set
     var sensitivity by mutableFloatStateOf(p.getFloat("sensitivity", 1f)); private set
-    var pptLaser by mutableStateOf(p.getBoolean("pptLaser", false)); private set
     var swapVolume by mutableStateOf(p.getBoolean("swapVolume", false)); private set
     /** Talk length in minutes; 0 = no alerts */
     var talkMinutes by mutableIntStateOf(p.getInt("talkMinutes", 0)); private set
 
     fun updateTheme(v: Int) { theme = v; p.edit().putInt("theme", v).apply() }
     fun updateSensitivity(v: Float) { sensitivity = v; p.edit().putFloat("sensitivity", v).apply() }
-    fun updatePptLaser(v: Boolean) { pptLaser = v; p.edit().putBoolean("pptLaser", v).apply() }
     fun updateSwapVolume(v: Boolean) { swapVolume = v; p.edit().putBoolean("swapVolume", v).apply() }
     fun updateTalkMinutes(v: Int) { talkMinutes = v; p.edit().putInt("talkMinutes", v).apply() }
 }
@@ -65,14 +63,14 @@ class Remote(
         if (on == laserOn || !laser.available) return
         if (on && !hid.isConnected) { haptics.error(); return }
         laserOn = on
-        // PowerPoint toggles its red laser dot with Ctrl+L, so send it on press and on release.
-        if (settings.pptLaser) hid.tap(HidController.KEY_L, HidController.MOD_CTRL)
         if (on) {
+            hid.press(HidController.KEY_F13)
             laser.sensitivity = settings.sensitivity
             laser.start()
             haptics.soft()
         } else {
             laser.stop()
+            hid.release()
         }
     }
 }

@@ -152,6 +152,19 @@ class HidController(private val ctx: Context) {
         return true
     }
 
+    /** Holds a key down until [release]; used for the laser key so the laptop sees press and release. */
+    fun press(key: Int): Boolean {
+        val h = hid; val d = host
+        if (h == null || d == null) return false
+        sender.execute { h.sendReport(d, ID_KEYBOARD.toInt(), byteArrayOf(0, 0, key.toByte(), 0, 0, 0, 0, 0)) }
+        return true
+    }
+
+    fun release() {
+        val h = hid ?: return; val d = host ?: return
+        sender.execute { h.sendReport(d, ID_KEYBOARD.toInt(), ByteArray(8)) }
+    }
+
     fun move(dx: Int, dy: Int) {
         val h = hid ?: return; val d = host ?: return
         sender.execute {
@@ -165,11 +178,10 @@ class HidController(private val ctx: Context) {
 
         // USB HID usage IDs
         const val KEY_B = 0x05
-        const val KEY_L = 0x0F
+        const val KEY_F13 = 0x68 // laser: Hyprland swaps the cursor to a red dot while held
         const val KEY_F5 = 0x3E
         const val KEY_RIGHT = 0x4F
         const val KEY_LEFT = 0x50
-        const val MOD_CTRL = 0x01
 
         private val DESCRIPTOR = intArrayOf(
             // Keyboard
