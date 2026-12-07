@@ -26,13 +26,13 @@ class MainActivity : ComponentActivity() {
 
     private val askPermissions =
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
-            if (result.values.all { it }) ensureBluetoothOn()
+            if (permissions.all { result[it] ?: (ContextCompat.checkSelfPermission(this, it) == PackageManager.PERMISSION_GRANTED) }) ensureBluetoothOn()
             else toast("Bluetooth permission is needed to act as a remote")
         }
 
     private val askEnable =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-            if (hid.isBluetoothOn) hid.start() else toast("Turn on Bluetooth to connect")
+            if (hid.isBluetoothOn) goLive() else toast("Turn on Bluetooth to connect")
         }
 
     private val askDiscoverable =
@@ -57,13 +57,20 @@ class MainActivity : ComponentActivity() {
         val missing = permissions.filter {
             ContextCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED
         }
-        if (missing.isEmpty()) ensureBluetoothOn() else askPermissions.launch(missing.toTypedArray())
+        val ask = missing + if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) listOf(Manifest.permission.POST_NOTIFICATIONS) else emptyList()
+        if (ask.isEmpty()) ensureBluetoothOn() else askPermissions.launch(ask.toTypedArray())
     }
 
     @Suppress("MissingPermission")
     private fun ensureBluetoothOn() {
-        if (hid.isBluetoothOn) hid.start()
+        if (hid.isBluetoothOn) goLive()
         else askEnable.launch(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE))
+    }
+
+    /** Foreground service first, so Android keeps the HID registration while dialogs or the lock screen cover the app. */
+    private fun goLive() {
+        RemoteService.start(this)
+        hid.start()
     }
 
     /** Lets the laptop find the phone for first-time pairing. */
@@ -89,6 +96,14 @@ class MainActivity : ComponentActivity() {
         if (hid.isConnected && (keyCode == KeyEvent.KEYCODE_VOLUME_DOWN || keyCode == KeyEvent.KEYCODE_VOLUME_UP)) true
         else super.onKeyUp(keyCode, event)
 
+    override fun onResume() {
+        super.onResume()
+        val granted = permissions.all {
+            ContextCompat.checkSelfPermission(this, it) == PackageManager.PERMISSION_GRANTED
+        }
+        if (granted && hid.isBluetoothOn) goLive()
+    }
+
     override fun onPause() {
         super.onPause()
         remote.laser(false)
@@ -96,7 +111,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
-        if (isFinishing) hid.stop()
+        if (isFinishing) { hid.stop(); RemoteService.stop(this) }
     }
 
     private fun toast(msg: String) = Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
