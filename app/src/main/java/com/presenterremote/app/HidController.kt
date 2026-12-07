@@ -45,23 +45,32 @@ class HidController(private val ctx: Context) {
 
     fun start() {
         if (adapter == null) { error = "This phone has no Bluetooth"; return }
-        if (hid != null || state == State.STARTING) return
+        if (state != State.OFF) return
         state = State.STARTING
+        // Android unregisters a HID app whenever it leaves the foreground (even for the
+        // pairing dialog), so start() is called again on every resume and re-registers
+        // on the proxy we already hold.
+        hid?.let { register(it); return }
         val ok = adapter.getProfileProxy(ctx, object : BluetoothProfile.ServiceListener {
             override fun onServiceConnected(profile: Int, proxy: BluetoothProfile) {
                 val h = proxy as BluetoothHidDevice
                 hid = h
-                val registered = h.registerApp(SDP, null, null, Executors.newSingleThreadExecutor(), callback)
-                if (!registered) main.post {
-                    state = State.OFF
-                    error = "Phone refused to act as a keyboard. Close other remote/keyboard apps and retry."
-                }
+                register(h)
             }
             override fun onServiceDisconnected(profile: Int) {
                 main.post { hid = null; host = null; state = State.OFF }
             }
         }, BluetoothProfile.HID_DEVICE)
         if (!ok) { state = State.OFF; error = "Bluetooth keyboard mode isn't supported on this phone" }
+    }
+
+    private val callbackExecutor = Executors.newSingleThreadExecutor()
+
+    private fun register(h: BluetoothHidDevice) {
+        if (!h.registerApp(SDP, null, null, callbackExecutor, callback)) main.post {
+            state = State.OFF
+            error = "Phone refused to act as a keyboard. Close other remote/keyboard apps and retry."
+        }
     }
 
     fun stop() {
