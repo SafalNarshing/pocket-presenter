@@ -88,17 +88,20 @@ import kotlinx.coroutines.delay
 data class Palette(
     val bg: Color, val pad: Color, val padPressed: Color, val outline: Color,
     val fg: Color, val dim: Color, val laser: Color, val ok: Color, val warn: Color,
+    val hero: Color, val heroPressed: Color,
 )
 
 private val Dark = Palette(
     bg = Color(0xFF0A0A0B), pad = Color(0xFF161618), padPressed = Color(0xFF26262A),
     outline = Color(0xFF232326), fg = Color(0xFFF5F5F5), dim = Color(0xFF8A8A90),
     laser = Color(0xFFFF453A), ok = Color(0xFF30D158), warn = Color(0xFFFFB020),
+    hero = Color(0xFF2C2C30), heroPressed = Color(0xFF3A3A3F),
 )
 private val Light = Palette(
     bg = Color(0xFFF4F4F5), pad = Color(0xFFFFFFFF), padPressed = Color(0xFFE6E6E9),
     outline = Color(0xFFE4E4E7), fg = Color(0xFF0A0A0B), dim = Color(0xFF71717A),
     laser = Color(0xFFFF3B30), ok = Color(0xFF16A34A), warn = Color(0xFFD97706),
+    hero = Color(0xFFE2E2E6), heroPressed = Color(0xFFD2D2D7),
 )
 
 private val LocalPalette = staticCompositionLocalOf { Dark }
@@ -173,16 +176,16 @@ fun RemoteApp(remote: Remote, onMakeDiscoverable: () -> Unit, onRetry: () -> Uni
             // Hero: NEXT
             Pad(Modifier.weight(1f).fillMaxWidth(), primary = true, onTap = remote::next) {
                 Text(
-                    "SLIDE  %02d".format(remote.slide), color = P.bg.copy(alpha = 0.55f),
+                    "SLIDE  %02d".format(remote.slide), color = P.dim,
                     fontSize = 12.sp, letterSpacing = 2.sp, fontFamily = FontFamily.Monospace,
                     modifier = Modifier.align(Alignment.TopStart).padding(22.dp),
                 )
-                Chevron(left = false, color = P.bg, size = 72.dp, stroke = 7.dp)
-                Label("NEXT", P.bg.copy(alpha = 0.55f), Modifier.align(Alignment.BottomCenter).padding(22.dp))
+                Chevron(left = false, color = P.fg, size = 60.dp, stroke = 6.dp)
+                Label("NEXT", P.dim, Modifier.align(Alignment.BottomCenter).padding(20.dp))
             }
 
             // Back + Laser
-            Row(Modifier.fillMaxWidth().height(132.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(Modifier.fillMaxWidth().weight(0.7f), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Pad(Modifier.weight(1f).fillMaxHeight(), onTap = remote::back) {
                     Chevron(left = true, color = P.fg, size = 34.dp, stroke = 4.dp)
                     Label("BACK", P.dim, Modifier.align(Alignment.BottomCenter).padding(14.dp))
@@ -201,13 +204,18 @@ fun RemoteApp(remote: Remote, onMakeDiscoverable: () -> Unit, onRetry: () -> Uni
                 }
             }
 
-            // Utility row
-            Row(Modifier.fillMaxWidth().height(64.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            // Start + Black
+            Row(Modifier.fillMaxWidth().height(68.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 SmallPad(onTap = remote::startShow) { PlayIcon(P.fg); Spacer(Modifier.width(8.dp)); SmallLabel("Start") }
                 SmallPad(active = remote.blacked, onTap = remote::black) {
                     SquareIcon(P.fg); Spacer(Modifier.width(8.dp)); SmallLabel("Black")
                 }
-                SmallPad(weight = 0.6f, onTap = { showSettings = true }) { DotsIcon(P.fg) }
+            }
+
+            // Settings, alone in the bottom-right corner
+            Row(Modifier.fillMaxWidth().height(52.dp)) {
+                Spacer(Modifier.weight(1f))
+                Pad(Modifier.width(76.dp).fillMaxHeight(), radius = 18.dp, onTap = { showSettings = true }) { DotsIcon(P.fg) }
             }
         }
 
@@ -232,8 +240,8 @@ private fun Pad(
     val tap by rememberUpdatedState(onTap)
     val hold by rememberUpdatedState(onHold)
     val scale by animateFloatAsState(if (pressed) 0.97f else 1f, tween(90), label = "scale")
-    val base = if (primary) P.fg else P.pad
-    val pressedColor = if (primary) P.fg.copy(alpha = 0.82f) else P.padPressed
+    val base = if (primary) P.hero else P.pad
+    val pressedColor = if (primary) P.heroPressed else P.padPressed
     val bg by animateColorAsState(if (pressed || active) pressedColor else base, tween(90), label = "bg")
     val shape = RoundedCornerShape(radius)
 
