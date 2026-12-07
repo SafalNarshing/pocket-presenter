@@ -64,7 +64,7 @@ class Remote(
         if (on && !hid.isConnected) { haptics.error(); return }
         laserOn = on
         if (on) {
-            hid.press(HidController.KEY_F13)
+            hid.press(HidController.KEY_LASER)
             laser.sensitivity = settings.sensitivity
             laser.start()
             haptics.soft()

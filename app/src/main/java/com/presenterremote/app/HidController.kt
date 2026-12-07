@@ -178,7 +178,10 @@ class HidController(private val ctx: Context) {
 
         // USB HID usage IDs
         const val KEY_B = 0x05
-        const val KEY_F13 = 0x68 // laser: Hyprland swaps the cursor to a red dot while held
+        // Laser: held while LASER is pressed; Hyprland swaps the cursor to a red dot.
+        // Scroll Lock because it is unused and inside the descriptor's 0x00-0x65 key range
+        // (F13 is 0x68, outside it, so Linux silently dropped it).
+        const val KEY_LASER = 0x47
         const val KEY_F5 = 0x3E
         const val KEY_RIGHT = 0x4F
         const val KEY_LEFT = 0x50
