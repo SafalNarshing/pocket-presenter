@@ -1,0 +1,5 @@
+# Let the logged-in user read the phone's Bluetooth *mouse* (not its keyboard),
+# so pocket-laser.py can turn its movement into the laser dot.
+# Change the name if your phone's Bluetooth name differs.
+# Install: sudo cp 70-pocket-presenter.rules /etc/udev/rules.d/ && sudo udevadm control --reload && sudo udevadm trigger --subsystem-match=input
+SUBSYSTEM=="input", KERNEL=="event*", ATTRS{name}=="Redmi Note 9 Pro Max Mouse", TAG+="uaccess"
