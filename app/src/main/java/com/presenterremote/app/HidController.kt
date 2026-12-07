@@ -10,10 +10,12 @@ import android.bluetooth.BluetoothProfile
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import java.util.concurrent.Executors
+import kotlin.random.Random
 
 /**
  * Registers the phone as a Bluetooth HID combo device (keyboard + mouse).
@@ -89,14 +91,87 @@ class HidController(private val ctx: Context) {
 
     fun deviceLabel(d: BluetoothDevice): String = d.name ?: d.address
 
-    fun connect(device: BluetoothDevice) {
+    // ---- connecting -------------------------------------------------------
+    //
+    // A trusted laptop reconnects to the phone on its own, and the app also reconnects
+    // to its last laptop. If both open the HID channel at the same moment, BlueZ refuses
+    // ("Operation already in progress"), the phone times out, and they collide again
+    // every ~30 s. So: check the real state before every attempt, give the laptop a head
+    // start on automatic reconnects, and back off a random amount after a stalled try.
+
+    private var target: BluetoothDevice? = null
+    private var attempts = 0
+    private var userDisconnected = false
+    private var resetting = false
+    private val attempt = Runnable { tryConnect() }
+    private val watchdog = Runnable { onStalled() }
+
+    /** [now] = the user picked this laptop; otherwise it's an automatic reconnect. */
+    fun connect(device: BluetoothDevice, now: Boolean = true) {
         val h = hid ?: return
         host?.takeIf { it != device }?.let { h.disconnect(it) }
+        cancelConnecting()
+        target = device
+        attempts = 0
+        error = null
         state = State.CONNECTING
-        if (!h.connect(device)) state = State.READY
+        main.postDelayed(attempt, if (now) 0 else HOST_HEAD_START_MS)
     }
 
-    fun disconnect() { host?.let { hid?.disconnect(it) } }
+    fun disconnect() {
+        cancelConnecting()
+        userDisconnected = true
+        host?.let { hid?.disconnect(it) }
+    }
+
+    private fun cancelConnecting() {
+        target = null
+        main.removeCallbacks(attempt)
+        main.removeCallbacks(watchdog)
+    }
+
+    private fun tryConnect() {
+        val h = hid ?: return
+        val d = target ?: return
+        val now = h.getConnectionState(d)
+        if (now == BluetoothProfile.STATE_CONNECTED) return       // callback finishes the job
+        if (++attempts > MAX_ATTEMPTS) {
+            Log.w(TAG, "giving up on ${d.address} after ${attempts - 1} attempts")
+            cancelConnecting()
+            state = State.READY
+            error = "Couldn't reach ${deviceLabel(d)}. Is its Bluetooth on? Tap the status to retry."
+            return
+        }
+        // The laptop may already be mid-connect; on the first try give it the chance to
+        // finish. After that, don't trust "connecting": Android keeps reporting it for a
+        // half-open attempt that will never complete.
+        if (now == BluetoothProfile.STATE_CONNECTING && attempts == 1) {
+            Log.d(TAG, "laptop is already connecting; waiting")
+        } else {
+            val ok = h.connect(d)
+            Log.d(TAG, "connect(${d.address}) attempt $attempts -> $ok (state was $now)")
+            if (!ok) { main.postDelayed(attempt, backoff()); return }
+        }
+        main.postDelayed(watchdog, STALL_MS)
+    }
+
+    private fun onStalled() {
+        val h = hid ?: return
+        val d = target ?: return
+        if (h.getConnectionState(d) == BluetoothProfile.STATE_CONNECTED) return
+        if (attempts >= 2) {
+            // Still stuck: re-registering the HID app resets Android's HID state machine.
+            Log.d(TAG, "stalled after attempt $attempts; re-registering to reset HID state")
+            resetting = true
+            h.unregisterApp()
+            return
+        }
+        Log.d(TAG, "attempt $attempts stalled; retrying after backoff")
+        h.disconnect(d)                       // abort the half-open attempt
+        main.postDelayed(attempt, backoff())  // random delay breaks the tie with the laptop
+    }
+
+    private fun backoff() = 1000L + Random.nextLong(2500)
 
     private fun savedHost(): BluetoothDevice? =
         prefs.getString("host", null)?.let { addr ->
@@ -106,12 +181,22 @@ class HidController(private val ctx: Context) {
     private val callback = object : BluetoothHidDevice.Callback() {
         override fun onAppStatusChanged(pluggedDevice: BluetoothDevice?, registered: Boolean) {
             main.post {
-                if (registered) {
-                    error = null
-                    state = State.READY
-                    (pluggedDevice ?: savedHost())?.let { connect(it) }
-                } else {
-                    host = null; state = State.OFF
+                val h = hid
+                when {
+                    registered && resetting && target != null -> {
+                        resetting = false
+                        Log.d(TAG, "re-registered; retrying")
+                        state = State.CONNECTING
+                        main.postDelayed(attempt, backoff())
+                    }
+                    registered -> {
+                        resetting = false
+                        error = null
+                        state = State.READY
+                        (pluggedDevice ?: savedHost())?.let { connect(it, now = false) }
+                    }
+                    resetting && h != null -> register(h)   // second half of the reset
+                    else -> { host = null; state = State.OFF }
                 }
             }
         }
@@ -120,15 +205,25 @@ class HidController(private val ctx: Context) {
             main.post {
                 when (newState) {
                     BluetoothProfile.STATE_CONNECTED -> {
+                        cancelConnecting()
+                        error = null
+                        userDisconnected = false
                         host = device
                         hostName = deviceLabel(device)
                         state = State.CONNECTED
                         prefs.edit().putString("host", device.address).apply()
                     }
                     BluetoothProfile.STATE_CONNECTING -> state = State.CONNECTING
-                    BluetoothProfile.STATE_DISCONNECTED -> if (host == null || host == device) {
-                        host = null
-                        if (hid != null) state = State.READY
+                    BluetoothProfile.STATE_DISCONNECTED -> {
+                        val dropped = host == device
+                        if (host == null || dropped) host = null
+                        when {
+                            hid == null -> {}
+                            target != null -> state = State.CONNECTING   // mid-retry, keep going
+                            dropped && !userDisconnected -> connect(device, now = false) // link lost: get it back
+                            host == null -> state = State.READY
+                        }
+                        if (dropped && userDisconnected) state = State.READY
                     }
                 }
             }
@@ -173,6 +268,11 @@ class HidController(private val ctx: Context) {
     }
 
     companion object {
+        private const val TAG = "PocketHid"
+        private const val HOST_HEAD_START_MS = 2500L
+        private const val STALL_MS = 8000L
+        private const val MAX_ATTEMPTS = 5
+
         const val ID_KEYBOARD: Byte = 1
         const val ID_MOUSE: Byte = 2
 
