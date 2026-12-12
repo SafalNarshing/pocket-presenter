@@ -13,6 +13,16 @@
 ![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF?logo=kotlin&logoColor=white)
 ![Bluetooth HID](https://img.shields.io/badge/Bluetooth-HID-0082FC?logo=bluetooth&logoColor=white)
 ![Laser overlay](https://img.shields.io/badge/Laser-Hyprland%20%2F%20Wayland-58E1FF)
+[![Release](https://img.shields.io/github/v/release/SafalNarshing/pocket-presenter?label=Download%20APK)](https://github.com/SafalNarshing/pocket-presenter/releases/latest)
+
+<br>
+
+<img src="assets/screenshots/remote-dark.png" alt="Remote, dark theme" width="200">&nbsp;
+<img src="assets/screenshots/remote-light.png" alt="Remote, light theme" width="200">&nbsp;
+<img src="assets/screenshots/laser.png" alt="Holding the laser" width="200">&nbsp;
+<img src="assets/screenshots/settings.png" alt="Settings sheet" width="200">
+
+<sub>Remote (dark) · Remote (light) · Laser held · Settings</sub>
 
 </div>
 
@@ -58,7 +68,7 @@ pocket-presenter/
 │   ├── pocket-laser.py                    # GTK4 layer-shell red-dot overlay
 │   ├── 70-pocket-presenter.rules          # udev rule: lets you read the phone's BT mouse
 │   └── hyprland-laser.lua                 # Hyprland key binds for Scroll Lock show/hide
-├── assets/                                # Logo (SVG / PNG, dark and light)
+├── assets/                                # Logo (SVG / PNG, dark and light) + screenshots/
 ├── install.sh                             # Build + install the APK to a USB-connected phone
 ├── keystore.properties                    # (gitignored) release signing config
 ├── PLAN.md                                # Design notes and behaviour spec
@@ -75,6 +85,13 @@ pocket-presenter/
 > [!NOTE]
 > Some phone makers strip the Bluetooth HID Device profile from their builds. If the app never
 > shows up as a keyboard on the laptop, your phone probably doesn't support it.
+
+### Quickest: download the release
+
+Download **`pocket-presenter-1.0.apk`** from the
+[latest release](https://github.com/SafalNarshing/pocket-presenter/releases/latest) on your phone,
+open it, and allow **Install unknown apps** when Android asks. To build it yourself, use one of the
+options below.
 
 ### Option A: one command (USB)
 
@@ -232,17 +249,20 @@ You should see `pocket-laser: holding … Mouse`. Hold **LASER** on the phone an
 | `cannot grab … Permission denied` | The udev rule isn't installed or the name doesn't match. Check step 2, then reconnect the phone. |
 | The cursor moves but no dot appears | The overlay isn't running, or the Scroll Lock binds are missing. |
 | The dot is on the wrong screen | Focus the presentation monitor first. The dot opens on the focused monitor. |
-| The laser is too fast or too slow | Change **Laser sensitivity** in the app's settings. |
+| The laser is too fast or too slow | Change **Laser speed** in the app's settings. |
 
 ## ⚙️ Settings
 
 Open them with ⚙️ in the corner of the remote:
 
-- **Laser sensitivity**
-- **Swap volume keys**
+- **Laser speed**
+- **Swap volume buttons** (by default, Volume Down = next)
 - **Talk length** (vibrates 2 minutes before the end and again at the end)
 - **Theme**: system, dark or light
 - **Paired laptops / Make phone visible**
+
+> [!TIP]
+> Tap the timer to start or pause it. Long-press it to reset both the timer and the slide count.
 
 ## 🛠️ How it works
 
@@ -256,7 +276,7 @@ Open them with ⚙️ in the corner of the remote:
 
 The app registers one HID device with two report IDs: **keyboard** (1) and **mouse** (2).
 Buttons send short key taps. The laser holds Scroll Lock and streams relative mouse movement made
-from the gyroscope's yaw and pitch. About 35° of rotation crosses a 1080p screen at sensitivity 1.
+from the gyroscope's yaw and pitch. About 35° of rotation crosses a 1080p screen at laser speed 1×.
 
 ---
 
