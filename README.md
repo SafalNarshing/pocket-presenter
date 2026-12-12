@@ -60,6 +60,7 @@ pocket-presenter/
 │   └── hyprland-laser.lua                 # Hyprland key binds for Scroll Lock show/hide
 ├── assets/                                # Logo (SVG / PNG, dark and light)
 ├── install.sh                             # Build + install the APK to a USB-connected phone
+├── keystore.properties                    # (gitignored) release signing config
 ├── PLAN.md                                # Design notes and behaviour spec
 └── build.gradle.kts, settings.gradle.kts, gradlew …
 ```
@@ -98,8 +99,45 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 ### Option C: sideload the APK
 
-Copy `app/build/outputs/apk/debug/app-debug.apk` to the phone, open it, and allow
-**Install unknown apps** for your file manager when Android asks.
+Copy the APK (the release `pocket-presenter-1.0.apk`, or `app-debug.apk`) to the phone, open it,
+and allow **Install unknown apps** for your file manager when Android asks.
+
+> [!IMPORTANT]
+> The debug and release builds are signed with different keys. If you switch from one to the other,
+> uninstall the old app first.
+
+## 🚀 Release build (APK + AAB)
+
+Release builds are signed with the key described in `keystore.properties`, which git ignores:
+
+```properties
+storeFile=/absolute/path/to/pocket-presenter-release.jks
+storePassword=…
+keyAlias=pocket-presenter
+keyPassword=…
+```
+
+If you don't have a key yet, create one (and **back it up**: Android only installs updates signed
+with the same key):
+
+```bash
+keytool -genkeypair -keystore pocket-presenter-release.jks -storetype PKCS12 \
+  -alias pocket-presenter -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=Pocket Presenter"
+```
+
+Then build:
+
+```bash
+./gradlew assembleRelease bundleRelease
+```
+
+| Output | Path | Use it for |
+|---|---|---|
+| **APK** | `app/build/outputs/apk/release/app-release.apk` | Installing directly on a phone, or a GitHub Release |
+| **AAB** | `app/build/outputs/bundle/release/app-release.aab` | Uploading to Google Play |
+
+If `keystore.properties` is missing, `assembleRelease` produces an unsigned APK, which Android won't
+install. Bump `versionCode` and `versionName` in `app/build.gradle.kts` for each release.
 
 ## 🔗 Pair with a laptop
 
